@@ -1,0 +1,42 @@
+name: Sources
+
+# Once a week, ask KRA's PAYE page and NSSF's notices whether they still say
+# what src/lib/rules.ts says. If one has changed, open an issue for a person
+# to read it. If one cannot be read, the run fails and nothing is opened.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+      - name: Check the sources
+        id: check
+        run: |
+          set +e
+          node scripts/check-sources.ts > report.md
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat report.md
+      - name: Open an issue if a source has changed
+        if: steps.check.outputs.code == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          open=$(gh issue list --state open --search 'in:title "A source has changed"' --json number --jq 'length')
+          if [ "$open" = "0" ]; then
+            gh issue create --title "A source has changed: check the rates" --body-file report.md
+          fi
+      - name: Fail if a source could not be read
+        if: steps.check.outputs.code != '0' && steps.check.outputs.code != '1'
+        run: exit 1
