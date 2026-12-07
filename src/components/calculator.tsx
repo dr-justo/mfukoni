@@ -267,102 +267,108 @@ export function Calculator() {
 
   return (
     <section className="calc wrap" aria-label="Net-pay calculator">
-      <div className="card form">
-        <div className="switch" role="group" aria-label="What you know">
-          <button type="button" aria-pressed={!backwards} onClick={() => setBackwards(false)}>
-            I know my gross pay
-          </button>
-          <button type="button" aria-pressed={backwards} onClick={() => setBackwards(true)}>
-            I know my take-home
-          </button>
+      <div className="calc-top">
+        <div className="card form">
+          <div className="switch" role="group" aria-label="What you know">
+            <button type="button" aria-pressed={!backwards} onClick={() => setBackwards(false)}>
+              I know my gross pay
+            </button>
+            <button type="button" aria-pressed={backwards} onClick={() => setBackwards(true)}>
+              I know my take-home
+            </button>
+          </div>
+
+          <MoneyField
+            large
+            label={backwards ? "Take-home pay you want, a month" : "Gross pay, a month"}
+            value={amount}
+            onChange={setAmount}
+          />
+
+          <fieldset className="extras">
+            <legend>If any of these apply to you</legend>
+            <MoneyField
+              label="Pension contribution"
+              hint="What you pay each month into a registered pension, provident or individual retirement fund, on top of NSSF."
+              value={pension}
+              onChange={setPension}
+            />
+            <MoneyField
+              label="Mortgage interest"
+              hint="Interest you pay each month on a loan for the home you live in."
+              value={mortgage}
+              onChange={setMortgage}
+            />
+            <MoneyField
+              label="Insurance premiums"
+              hint="What you pay each month for life, health or education cover."
+              value={premiums}
+              onChange={setPremiums}
+            />
+          </fieldset>
         </div>
 
-        <MoneyField
-          large
-          label={backwards ? "Take-home pay you want, a month" : "Gross pay, a month"}
-          value={amount}
-          onChange={setAmount}
-        />
-
-        <fieldset className="extras">
-          <legend>If any of these apply to you</legend>
-          <MoneyField
-            label="Pension contribution"
-            hint="What you pay each month into a registered pension, provident or individual retirement fund, on top of NSSF."
-            value={pension}
-            onChange={setPension}
-          />
-          <MoneyField
-            label="Mortgage interest"
-            hint="Interest you pay each month on a loan for the home you live in."
-            value={mortgage}
-            onChange={setMortgage}
-          />
-          <MoneyField
-            label="Insurance premiums"
-            hint="What you pay each month for life, health or education cover."
-            value={premiums}
-            onChange={setPremiums}
-          />
-        </fieldset>
-      </div>
-
-      <div className="card result" aria-live="polite">
-        {pay ? (
-          <>
-            <p className="label">{backwards ? "Gross pay to ask for, a month" : "Take-home pay, a month"}</p>
-            <p className="figure">
-              <span>KSh</span> {money(backwards ? pay.gross : pay.net)}
-            </p>
-            <p className="figure-note">
-              {backwards
-                ? `leaves KSh ${money(pay.net)} to take home. It is the smallest salary in whole shillings that reaches your figure.`
-                : `from KSh ${money(pay.gross)} of gross pay, after KSh ${money(pay.deductions)} is taken.`}
-            </p>
-            {pay.net < 0 && (
-              <p className="warning">These figures take more than the salary pays. Check the amounts.</p>
-            )}
-
-            <div className="bar" aria-hidden="true">
-              {shown.map((part) => (
-                <span key={part.key} className={`part-${part.key}`} style={{ flexGrow: part.value }} />
-              ))}
-            </div>
-            <ul className="legend">
-              {parts.map(
-                (part) =>
-                  (part.value > 0 || part.key !== "pension") && (
-                    <li key={part.key}>
-                      <i className={`part-${part.key}`} aria-hidden="true" />
-                      <span>{part.name}</span>
-                      <span className="amount">{money(part.value)}</span>
-                      <span className="amount legend-share">{share(part.value).toFixed(1)}%</span>
-                    </li>
-                  ),
-              )}
-            </ul>
-
-            <p className="employer">
-              On top of this salary your employer pays KSh{" "}
-              {money(pay.employer.nssf + pay.employer.housingLevy)}: {money(pay.employer.nssf)} to NSSF and{" "}
-              {money(pay.employer.housingLevy)} in Housing Levy.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="label">{backwards ? "Gross pay to ask for, a month" : "Take-home pay, a month"}</p>
-            {amount === 0 && (
-              <p className="figure">
-                <span>KSh</span> 0.00
+        <div className="card result" aria-live="polite">
+          {pay ? (
+            <>
+              <p className="label">
+                {backwards ? "Gross pay to ask for, a month" : "Take-home pay, a month"}
               </p>
-            )}
-            <p className="figure-note">
-              {amount === 0
-                ? "Enter an amount to see where it goes."
-                : "No salary under 100 million shillings a month leaves that much."}
-            </p>
-          </>
-        )}
+              <p className="figure">
+                <span>KSh</span> {money(backwards ? pay.gross : pay.net)}
+              </p>
+              <p className="figure-note">
+                {backwards
+                  ? `leaves KSh ${money(pay.net)} to take home. It is the smallest salary in whole shillings that reaches your figure.`
+                  : `from KSh ${money(pay.gross)} of gross pay, after KSh ${money(pay.deductions)} is taken.`}
+              </p>
+              {pay.net < 0 && (
+                <p className="warning">These figures take more than the salary pays. Check the amounts.</p>
+              )}
+
+              <div className="bar" aria-hidden="true">
+                {shown.map((part) => (
+                  <span key={part.key} className={`part-${part.key}`} style={{ flexGrow: part.value }} />
+                ))}
+              </div>
+              <ul className="legend">
+                {parts.map(
+                  (part) =>
+                    (part.value > 0 || part.key !== "pension") && (
+                      <li key={part.key}>
+                        <i className={`part-${part.key}`} aria-hidden="true" />
+                        <span>{part.name}</span>
+                        <span className="amount">{money(part.value)}</span>
+                        <span className="amount legend-share">{share(part.value).toFixed(1)}%</span>
+                      </li>
+                    ),
+                )}
+              </ul>
+
+              <p className="employer">
+                On top of this salary your employer pays KSh{" "}
+                {money(pay.employer.nssf + pay.employer.housingLevy)}: {money(pay.employer.nssf)} to NSSF and{" "}
+                {money(pay.employer.housingLevy)} in Housing Levy.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="label">
+                {backwards ? "Gross pay to ask for, a month" : "Take-home pay, a month"}
+              </p>
+              {amount === 0 && (
+                <p className="figure">
+                  <span>KSh</span> 0.00
+                </p>
+              )}
+              <p className="figure-note">
+                {amount === 0
+                  ? "Enter an amount to see where it goes."
+                  : "No salary under 100 million shillings a month leaves that much."}
+              </p>
+            </>
+          )}
+        </div>
       </div>
 
       {pay && (

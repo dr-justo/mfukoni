@@ -160,20 +160,22 @@ h2 {
 
 /* --- the calculator --------------------------------------------------------------- */
 
-.calc {
+.calc,
+.calc-top {
   display: grid;
   gap: 1rem;
+}
+
+.calc {
   padding-bottom: clamp(3rem, 7vw, 6rem);
 }
 
+/* The form and the answer sit in a row of their own, so the answer, which is sticky, stops
+   at the end of that row and does not slide over the working below. */
 @media (min-width: 60rem) {
-  .calc {
+  .calc-top {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     align-items: start;
-  }
-
-  .working {
-    grid-column: 1 / -1;
   }
 }
 
