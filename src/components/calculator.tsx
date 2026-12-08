@@ -1,9 +1,10 @@
 "use client";
 
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 
+import { decodeInputs, encodeInputs, type Inputs, START } from "@/lib/link";
 import { money, parseShillings, percent, shillings } from "@/lib/money";
-import { grossFor, type Pay, workOut } from "@/lib/pay";
+import { difference, grossFor, type Pay, workOut } from "@/lib/pay";
 import { RULES } from "@/lib/rules";
 
 import { Ref } from "./ref";
@@ -250,16 +251,97 @@ function Working({ pay }: { pay: Pay }) {
   );
 }
 
+const onHash = (changed: () => void) => {
+  window.addEventListener("hashchange", changed);
+  return () => window.removeEventListener("hashchange", changed);
+};
+const readHash = () => window.location.hash;
+const noHash = () => "";
+
+/** The two offers side by side, and how much of the difference between them is take-home pay. */
+function Versus({ pay, other }: { pay: Pay; other: Pay }) {
+  const { gross, net, kept } = difference(pay, other);
+  const sameWay = kept !== null && kept > 0;
+  return (
+    <div className="versus">
+      <table>
+        <caption className="label">The two offers</caption>
+        <thead>
+          <tr>
+            <td />
+            <th scope="col">Gross pay</th>
+            <th scope="col">Take-home</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">This offer</th>
+            <td className="amount">{money(pay.gross)}</td>
+            <td className="amount">{money(pay.net)}</td>
+          </tr>
+          <tr>
+            <th scope="row">The other</th>
+            <td className="amount">{money(other.gross)}</td>
+            <td className="amount">{money(other.net)}</td>
+          </tr>
+        </tbody>
+      </table>
+      {gross === 0 ? (
+        <p>The two offers pay the same.</p>
+      ) : (
+        sameWay && (
+          <p>
+            The other offer pays KSh {money(Math.abs(gross))} {gross > 0 ? "more" : "less"} a month. KSh{" "}
+            {money(Math.abs(net))} of that {gross > 0 ? "reaches" : "comes out of"} your pocket,{" "}
+            {(kept * 100).toFixed(1)}%.
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
 export function Calculator() {
-  const [backwards, setBackwards] = useState(false);
-  const [amount, setAmount] = useState(100_000_00);
-  const [pension, setPension] = useState(0);
-  const [mortgage, setMortgage] = useState(0);
-  const [premiums, setPremiums] = useState(0);
+  // A link that holds figures opens on them; from the first change the page's own copy is used.
+  const hash = useSyncExternalStore(onHash, readHash, noHash);
+  const linked = useMemo(() => decodeInputs(hash), [hash]);
+  const [edited, setEdited] = useState<Inputs | null>(null);
+  const [copied, setCopied] = useState<"clipboard" | "address" | null>(null);
+  const inputs = edited ?? linked ?? START;
+  const { backwards, amount, pension, mortgage, premiums } = inputs;
+
+  const change = (patch: Partial<Inputs>) => {
+    setEdited({ ...inputs, ...patch });
+    setCopied(null);
+    // The address no longer describes the page, so the figures are taken out of it.
+    if (linked) history.replaceState(null, "", window.location.pathname);
+  };
+
+  // A link pasted into the same tab replaces what is here. A jump to a source does not.
+  useEffect(() => {
+    const replace = () => {
+      if (decodeInputs(window.location.hash)) setEdited(null);
+    };
+    window.addEventListener("hashchange", replace);
+    return () => window.removeEventListener("hashchange", replace);
+  }, []);
+
+  const copyLink = async () => {
+    const link = `${window.location.origin}${window.location.pathname}#${encodeInputs(inputs)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied("clipboard");
+    } catch {
+      // Without the clipboard, the link goes in the address bar to be copied from there.
+      history.replaceState(null, "", link);
+      setCopied("address");
+    }
+  };
 
   const extra = { pension, mortgage, premiums };
   const gross = backwards ? grossFor(amount, extra) : amount;
   const pay = gross === null || amount === 0 ? null : workOut({ gross, ...extra });
+  const other = !backwards && pay && inputs.other > 0 ? workOut({ gross: inputs.other, ...extra }) : null;
   const parts = pay ? PARTS.map((part) => ({ ...part, value: part.amount(pay) })) : [];
   const shown = parts.filter((part) => part.value > 0);
   const whole = shown.reduce((sum, part) => sum + part.value, 0);
@@ -270,10 +352,10 @@ export function Calculator() {
       <div className="calc-top">
         <div className="card form">
           <div className="switch" role="group" aria-label="What you know">
-            <button type="button" aria-pressed={!backwards} onClick={() => setBackwards(false)}>
+            <button type="button" aria-pressed={!backwards} onClick={() => change({ backwards: false })}>
               I know my gross pay
             </button>
-            <button type="button" aria-pressed={backwards} onClick={() => setBackwards(true)}>
+            <button type="button" aria-pressed={backwards} onClick={() => change({ backwards: true })}>
               I know my take-home
             </button>
           </div>
@@ -282,8 +364,16 @@ export function Calculator() {
             large
             label={backwards ? "Take-home pay you want, a month" : "Gross pay, a month"}
             value={amount}
-            onChange={setAmount}
+            onChange={(cents) => change({ amount: cents })}
           />
+          {!backwards && (
+            <MoneyField
+              label="Another offer, to compare"
+              hint="A second gross salary, if you are choosing between two. The amounts below apply to both."
+              value={inputs.other}
+              onChange={(cents) => change({ other: cents })}
+            />
+          )}
 
           <fieldset className="extras">
             <legend>If any of these apply to you</legend>
@@ -291,21 +381,34 @@ export function Calculator() {
               label="Pension contribution"
               hint="What you pay each month into a registered pension, provident or individual retirement fund, on top of NSSF."
               value={pension}
-              onChange={setPension}
+              onChange={(cents) => change({ pension: cents })}
             />
             <MoneyField
               label="Mortgage interest"
               hint="Interest you pay each month on a loan for the home you live in."
               value={mortgage}
-              onChange={setMortgage}
+              onChange={(cents) => change({ mortgage: cents })}
             />
             <MoneyField
               label="Insurance premiums"
               hint="What you pay each month for life, health or education cover."
               value={premiums}
-              onChange={setPremiums}
+              onChange={(cents) => change({ premiums: cents })}
             />
           </fieldset>
+
+          <div className="share">
+            <button type="button" className="copy" onClick={copyLink} disabled={amount === 0}>
+              {copied === "clipboard" ? "Link copied" : "Copy link"}
+            </button>
+            <p className="hint" role="status">
+              {copied === "clipboard"
+                ? "A link to these figures is on the clipboard."
+                : copied === "address"
+                  ? "The link is in the address bar, to copy from there."
+                  : "A link to these figures. They sit after the # in the address, which a browser does not send to a server."}
+            </p>
+          </div>
         </div>
 
         <div className="card result" aria-live="polite">
@@ -344,6 +447,8 @@ export function Calculator() {
                     ),
                 )}
               </ul>
+
+              {other && <Versus pay={pay} other={other} />}
 
               <p className="employer">
                 On top of this salary your employer pays KSh{" "}

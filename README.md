@@ -1,6 +1,6 @@
 # Mfukoni
 
-A net-pay calculator for Kenya. Mfukoni is Swahili for "in the pocket": enter a monthly salary and it works out PAYE, NSSF, SHIF and the Housing Levy, shows every step, and names the law behind every rate. It also works backwards, from the take-home pay you want to the gross salary to ask for.
+A net-pay calculator for Kenya. Mfukoni is Swahili for "in the pocket": enter a monthly salary and it works out PAYE, NSSF, SHIF and the Housing Levy, shows every step, and names the law behind every rate. It also works backwards, from the take-home pay you want to the gross salary to ask for. It sets two offers side by side, and a result can be shared as a link.
 
 ![The home page: the words What your salary leaves in your pocket above a calculator showing a take-home pay of 70,441.65 shillings from a gross pay of 100,000](docs/home.jpg)
 
@@ -11,7 +11,7 @@ A net-pay calculator for Kenya. Mfukoni is Swahili for "in the pocket": enter a 
 3. **It applies the limits as the Act words them.** NSSF counts towards the 30,000 shilling limit on retirement saving, that limit is also 30% of pay, and mortgage interest stops at 30,000 a month. When a limit cuts what was entered, the working says so.
 4. **It works backwards.** Give it a take-home figure and it finds the smallest gross salary, in whole shillings, that reaches it.
 5. **It keeps the salary to itself.** The sums are done in the browser. There is no account, no advertising and no request that carries what was typed.
-6. **Its answers are checked.** 34 tests, and a weekly check of the sources that can be read by a program.
+6. **Its answers are checked.** 41 tests, and a weekly check of the sources that can be read by a program.
 
 ![The section of the page headed What sets it apart from other salary calculators, with its six numbered points](docs/apart.jpg)
 
@@ -25,6 +25,8 @@ Five numbered steps, each a list of amounts that sums to the next.
 
 - **The calculator.** Gross pay a month, and three amounts that lower the tax: a pension contribution, mortgage interest and insurance premiums. Or the other way round: the take-home pay you want.
 - **The answer.** Take-home pay, a bar that splits the salary into what is kept and what each deduction takes, and what the employer pays on top.
+- **Two offers.** A second gross salary, to see both take-home figures and how much of the difference in pay reaches the pocket.
+- **A link.** Copy link puts a link to the figures on the page on the clipboard, and opening it fills the calculator in.
 - **The working.** Five steps: the contributions, the pay that is taxed, the tax band by band, the reliefs, and what is left.
 - **What sets it apart**, the rules in words with the section of law for each, what the page assumes and leaves out, and six numbered sources.
 
@@ -65,6 +67,8 @@ To update: read the sources, edit `src/lib/rules.ts` and `READ_ON_DATE`, update 
 **One function does the work.** `workOut` takes the gross pay and the three amounts and returns every figure the page prints: the two tiers of NSSF, SHIF, the levy, which of the three limits set the retirement deduction, the taxable pay, the tax in each band, the reliefs, PAYE and the net. The page only formats what it returns.
 
 **Working backwards is a search.** Each extra shilling of gross pay adds to the take-home pay, so `grossFor` finds the smallest salary that reaches a figure by halving the range, in at most 27 steps.
+
+**A shared link sends nothing.** `src/lib/link.ts` writes the figures after the `#` of the address, as whole shillings: `#g=100000&o=120000`. A browser keeps that part to itself and does not send it to a server, so a link can be shared and the page still sends nothing anywhere. The address is cleared at the first change, and a link that cannot be read is ignored.
 
 **The tests check the arithmetic three ways.** Cases worked by hand for each rule and each limit. Four salaries compared with the calculator that KRA's PAYE page links to, which agree to the shilling when NSSF is entered there as the pension contribution. And sweeps across salaries from nothing to two million shillings, checking that the parts add up to the gross pay, that PAYE is never negative and that take-home pay rises with every shilling.
 
