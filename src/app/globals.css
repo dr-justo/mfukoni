@@ -298,6 +298,42 @@ h2 {
   padding-top: 0.25rem;
 }
 
+.share {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--faint);
+}
+
+.share .hint {
+  margin-top: 0;
+}
+
+.copy {
+  flex: none;
+  padding: 0.6rem 1.1rem;
+  border: 1.5px solid var(--pocket);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--pocket);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.copy:hover:not(:disabled) {
+  background: var(--pocket);
+  color: var(--on-pocket);
+}
+
+.copy:disabled {
+  opacity: 0.45;
+}
+
 /* --- the answer ------------------------------------------------------------------- */
 
 .result {
@@ -408,6 +444,45 @@ h2 {
 .legend-share {
   text-align: right;
   color: color-mix(in srgb, var(--on-pocket) 68%, transparent);
+}
+
+.versus {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid color-mix(in srgb, var(--on-pocket) 14%, transparent);
+}
+
+.versus table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.versus caption {
+  padding-bottom: 0.6rem;
+  text-align: left;
+  color: color-mix(in srgb, var(--on-pocket) 72%, transparent);
+}
+
+.versus th,
+.versus td {
+  padding-block: 0.4rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-align: right;
+}
+
+.versus thead th {
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--on-pocket) 68%, transparent);
+}
+
+.versus tbody th {
+  text-align: left;
+}
+
+.versus p {
+  margin-top: 0.8rem;
+  font-size: 0.9375rem;
 }
 
 .employer {

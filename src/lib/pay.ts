@@ -133,3 +133,13 @@ export function grossFor(net: number, input: Omit<Partial<PayInput>, "gross"> = 
   }
   return low * CENTS;
 }
+
+/**
+ * How a second salary differs from a first: in gross pay, in take-home pay,
+ * and the share of the difference in gross pay that is take-home pay.
+ */
+export function difference(first: Pay, second: Pay) {
+  const gross = second.gross - first.gross;
+  const net = second.net - first.net;
+  return { gross, net, kept: gross === 0 ? null : net / gross };
+}

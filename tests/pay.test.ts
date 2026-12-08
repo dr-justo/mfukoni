@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { grossFor, workOut } from "@/lib/pay";
+import { decodeInputs, encodeInputs, START } from "@/lib/link";
+import { difference, grossFor, workOut } from "@/lib/pay";
 import { isStale, READ_ON, READ_ON_DATE, RULES } from "@/lib/rules";
 
 /** Shillings to cents, to keep the cases readable. */
@@ -206,5 +207,65 @@ describe("how long the rules are trusted", () => {
     expect(isStale(read)).toBe(false);
     expect(isStale(read + 120 * day)).toBe(false);
     expect(isStale(read + 121 * day)).toBe(true);
+  });
+});
+
+describe("comparing two offers", () => {
+  it("gives the difference in gross pay, in take-home pay, and the share that is kept", () => {
+    // 100,000 leaves 70,441.65 and 250,000 leaves 170,643.15, both worked by hand.
+    const { gross, net, kept } = difference(pay(100_000), pay(250_000));
+    expect(gross).toBe(ksh(150_000));
+    expect(net).toBe(ksh(100_201.5));
+    expect(kept).toBeCloseTo(0.66801, 5);
+  });
+
+  it("is the same size, the other way round, when the second offer pays less", () => {
+    const { gross, net, kept } = difference(pay(250_000), pay(100_000));
+    expect(gross).toBe(ksh(-150_000));
+    expect(net).toBe(ksh(-100_201.5));
+    expect(kept).toBeCloseTo(0.66801, 5);
+  });
+
+  it("has no share to give when the two pay the same", () => {
+    expect(difference(pay(80_000), pay(80_000))).toEqual({ gross: 0, net: 0, kept: null });
+  });
+});
+
+describe("a link to the figures", () => {
+  const all = {
+    backwards: false,
+    amount: ksh(100_000),
+    other: ksh(120_000),
+    pension: ksh(5_000),
+    mortgage: ksh(20_000),
+    premiums: ksh(3_000),
+  };
+
+  it("carries only the amounts that are not 0, in whole shillings", () => {
+    expect(encodeInputs(START)).toBe("g=100000");
+    expect(encodeInputs(all)).toBe("g=100000&o=120000&p=5000&m=20000&i=3000");
+    expect(encodeInputs({ ...START, backwards: true, amount: ksh(70_000) })).toBe("n=70000");
+  });
+
+  it("comes back as it went", () => {
+    for (const inputs of [START, all, { ...all, backwards: true, other: 0 }]) {
+      expect(decodeInputs(`#${encodeInputs(inputs)}`)).toEqual(inputs);
+    }
+  });
+
+  it("reads nothing from a link that holds no amount, or one that is not a number", () => {
+    expect(decodeInputs("")).toBeNull();
+    expect(decodeInputs("#sources")).toBeNull();
+    expect(decodeInputs("#g=lots")).toBeNull();
+    expect(decodeInputs("#g=1e9")).toBeNull();
+    expect(decodeInputs("#g=1234567890")).toBeNull();
+  });
+
+  it("ignores an amount it cannot read, and keeps the rest", () => {
+    expect(decodeInputs("#g=90000&p=-5&m=abc&i=2000")).toEqual({
+      ...START,
+      amount: ksh(90_000),
+      premiums: ksh(2_000),
+    });
   });
 });
